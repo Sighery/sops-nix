@@ -1,12 +1,12 @@
 # sops-nix
 
-![sops-nix logo](https://github.com/Mic92/sops-nix/releases/download/assets/logo.gif "Logo of sops-nix")
+![sops-nix logo]
 
-Atomic, declarative, and reproducible secret provisioning for NixOS based on [sops](https://getsops.io/).
+Atomic, declarative, and reproducible secret provisioning for NixOS based on [sops].
 
 ## How it works
 
-Secrets are decrypted from [`sops` files](https://getsops.io/docs/usage/) during
+Secrets are decrypted from [`sops` files][sops usage] during
 activation time. The secrets are stored as one secret per file and access-controlled by full declarative configuration of their users, permissions, and groups.
 GPG keys or `age` keys can be used for decryption, and compatibility shims are supported to enable the use of SSH RSA or SSH Ed25519 keys.
 Sops also supports cloud key management APIs such as AWS
@@ -16,8 +16,8 @@ environment variables that can be passed to sops.
 
 ## Features
 
-- Compatible with all NixOS deployment frameworks: [NixOps](https://github.com/NixOS/nixops), nixos-rebuild, [krops](https://github.com/krebs/krops/), [morph](https://github.com/DBCDK/morph), [nixus](https://github.com/Infinisil/nixus), etc.
-- Version-control friendly: Since all files are encrypted they can be directly committed to version control without worry. Diffs of the secrets are readable, and [can be shown in cleartext](https://getsops.io/docs/usage/common-operations/#showing-diffs-in-cleartext-in-git).
+- Compatible with all NixOS deployment frameworks: [NixOps], [nixos-rebuild], [krops], [morph], [nixus], etc.
+- Version-control friendly: Since all files are encrypted they can be directly committed to version control without worry. Diffs of the secrets are readable, and [can be shown in cleartext][sops diffs in cleartext].
 - CI friendly: Since sops files can be added to the Nix store without leaking secrets, a machine definition can be built as a whole from a repository, without needing to rely on external secrets or services.
 - Home-manager friendly: Provides a home-manager module
 - Works well in teams: sops-nix comes with `nix-shell` hooks that allows multiple people to quickly import all GPG keys.
@@ -31,28 +31,28 @@ environment variables that can be passed to sops.
 
 ## Demo
 
-There is a `configuration.nix` example in the [deployment step](#deploy-example) of our usage example.
+There is a `configuration.nix` example in the [deployment step][deploy section] of our usage example.
 
 ## Supported encryption methods
 
 sops-nix supports two basic ways of encryption, GPG and `age`.
 
-GPG is based on [GnuPG](https://gnupg.org/) and encrypts against GPG public keys. Private GPG keys may
-be used to decrypt the secrets on the target machine. The tool [`ssh-to-pgp`](https://github.com/Mic92/ssh-to-pgp) can
+GPG is based on [GnuPG] and encrypts against GPG public keys. Private GPG keys may
+be used to decrypt the secrets on the target machine. The tool [`ssh-to-pgp`][ssh-to-pgp] can
 be used to derive a GPG key from a SSH (host) key in RSA format.
 
-The other method is `age` which is based on [`age`](https://github.com/FiloSottile/age).
-The tool ([`ssh-to-age`](https://github.com/Mic92/ssh-to-age)) can convert SSH host or user keys in Ed25519
+The other method is `age` which is based on [`age`][age].
+The tool ([`ssh-to-age`][ssh-to-age]) can convert SSH host or user keys in Ed25519
 format to `age` keys.
 
 ## Usage example
 
-If you prefer video over the textual description below, you can also checkout this [6min tutorial](https://www.youtube.com/watch?v=G5f6GC7SnhU) by [@vimjoyer](https://github.com/vimjoyer).
+If you prefer video over the textual description below, you can also checkout this [6min tutorial][Vimjoyer tutorial] by [@vimjoyer].
 
 <details>
 <summary><b>1. Install sops-nix</b></summary>
 
-Choose one of the following methods. When using it non-globally with home-manager, refer to [Use with home-manager](#use-with-home-manager).
+Choose one of the following methods. When using it non-globally with home-manager, refer to [Use with home-manager][home-manager section].
 
 #### Flakes (current recommendation)
 
@@ -77,7 +77,7 @@ If you use experimental nix flakes support:
 }
 ```
 
-##### [Finix](https://github.com/finix-community/finix)
+##### [Finix]
 
 Finix has its own module, because it has no systemd: secrets are installed by a system activation script instead of a systemd unit.
 
@@ -103,7 +103,7 @@ Finix has its own module, because it has no systemd: secrets are installed by a 
 Then configure `sops` in `configuration.nix` as usual (see below).
 Options that rely on systemd, such as `sops.useSystemdActivation`, do not exist in this module.
 
-##### [`nix-darwin`](https://github.com/nix-darwin/nix-darwin)
+##### [`nix-darwin`][nix-darwin]
 
 A module for `nix-darwin` is also available for global install with flakes:
 
@@ -126,7 +126,7 @@ A module for `nix-darwin` is also available for global install with flakes:
 }
 ```
 
-#### [`niv`](https://github.com/nmattia/niv) (recommended if not using flakes)
+#### [`niv`][niv] (recommended if not using flakes)
   First add it to niv:
   
 ```console
@@ -203,7 +203,7 @@ $ nix-shell -p gnupg -p ssh-to-pgp --run "ssh-to-pgp -private-key -i /tmp/id_rsa
 $ rm /tmp/id_rsa
 ```
 
-When using `nix-darwin` save the `age` key to `$HOME/Library/Application Support/sops/age/keys.txt` or set a [custom](https://getsops.io/docs/usage/identities/age/) configuration directory.
+When using `nix-darwin` save the `age` key to `$HOME/Library/Application Support/sops/age/keys.txt` or set a [custom][sops using age] configuration directory.
 
 <details>
 <summary> How to find the public key of an `age` key </summary>
@@ -239,7 +239,7 @@ uid           [ unknown] root <root@localhost>
 The fingerprint here is `9F89C5F69A10281A835014B09C3DC61F752087EF`.
 </details>
 
-Your `age` public key or GPG fingerprint can be written to your [`.sops.yaml`](https://getsops.io/docs/usage/identities/config-file/) in the root of your configuration directory or repository:
+Your `age` public key or GPG fingerprint can be written to your [`.sops.yaml`][sops selecting age or gpg] in the root of your configuration directory or repository:
 ```yaml
 # This example uses YAML anchors which allows reuse of multiple keys 
 # without having to repeat yourself.
@@ -316,7 +316,7 @@ creation_rules:
       - *admin_bob
 ```
 
-If you prefer having a separate GPG key, see [Use with GPG instead of SSH keys](#use-with-GPG-instead-of-SSH-keys).
+If you prefer having a separate GPG key, see [Use with GPG instead of SSH keys][use gpg instead ssh section].
 
 </details>
 
@@ -620,7 +620,7 @@ $y$j9T$WFoiErKnEnMcGq0ruQK4K.$4nJAY3LBeBsZBTYSkdTOejKU6KlDmhnfUV3Ll1K/1b.
 }
 ```
 
-**Note:** If you are using Impermanence, the key used for secret decryption (`sops.age.keyFile`, or the host SSH keys) must be in a persisted directory,
+**Note:** If you are using [Impermanence], the key used for secret decryption (`sops.age.keyFile`, or the host SSH keys) must be in a persisted directory,
 loaded early enough during boot. For example:
 
 ```nix
@@ -814,7 +814,7 @@ Additionally secrets are symlinked to the users home at `$HOME/.config/sops-nix/
 This requires that the home-manager option `home.homeDirectory` is set to determine the home-directory on evaluation.  It will have to be manually set if home-manager is configured as stand-alone or on non NixOS systems.
 
 Depending on whether you use home-manager system-wide or stand-alone using a home.nix, you have to import it in a different way.
-This example shows the `flake` approach from the recommended example [Install: Flakes (current recommendation)](#Flakes (current recommendation))
+This example shows the `flake` approach from the recommended example [Install: Flakes (current recommendation)][flakes install]
 
 ```nix
 {
@@ -863,7 +863,7 @@ The secrets are decrypted in a systemd user service called `sops-nix`, so other 
 
 ### Qubes Split GPG support
 
-If you are using Qubes with the [Split GPG](https://www.qubes-os.org/doc/split-gpg),
+If you are using Qubes with the [Split GPG],
 then you can configure sops to utilize the `qubes-gpg-client-wrapper` with the `sops.gnupg.qubes-split-gpg` options.
 The example above updated looks like this:
 ```nix
@@ -955,7 +955,7 @@ If you uploaded it to `/var/lib/sops` than your sops configuration will look lik
 ```
 
 However be aware that this will also run GnuPG on your server including the
-GnuPG daemon. [GnuPG is in general not great software](https://latacora.micro.blog/2019/07/16/the-pgp-problem.html) and might break in
+GnuPG daemon. [GnuPG is in general not great software][GnuPG problems] and might break in
 hilarious ways. If you experience problems, you are on your own. If you want a
 more stable and predictable solution go with SSH keys or one of the KMS services.
 
@@ -1017,8 +1017,8 @@ example the `drone` secret is exposed as `/run/secrets/drone-server` for
 
 ## Migrate from pass/krops
 
-If you have used [pass](https://www.passwordstore.org) before (e.g. in
-[krops](https://github.com/krebs/krops)) than you can use the following one-liner
+If you have used [pass] before (e.g. in
+[krops]) than you can use the following one-liner
 to convert all your secrets to a YAML structure:
 
 ```console
@@ -1030,7 +1030,7 @@ Copy the output to the editor you have opened with sops.
 ## Post-quantum cryptography support
 
 If you are concerned about
-["Harvest now, decrypt later"](https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later)
+["Harvest now, decrypt later"][harvest now decrypt later]
 attacks, Age offers post-quantum keys. GPG and SSH keys are currently
 **not post-quantum safe**. First, explicit PQ Age keys must be generated:
 
@@ -1067,9 +1067,9 @@ creation_rules:
 
 ## Real-world examples
 
-The [nix-community infra](https://github.com/nix-community/infra) makes extensive usage of sops-nix.
-Each host has a [secrets.yaml](https://github.com/nix-community/infra/tree/master/hosts/build01) containing secrets for the host.
-Also Samuel Leathers explains his personal setup in this [blog article](https://samleathers.com/posts/2022-02-11-my-new-network-and-sops.html).
+The [nix-community infra] makes extensive usage of sops-nix.
+Each host has a [secrets.yaml][nix-community infra host build01] containing secrets for the host.
+Also Samuel Leathers explains his personal setup in this [blog article][samleathers sops article].
 
 ## Known limitations
 
@@ -1091,7 +1091,7 @@ because sops-nix decrypts secrets only in the activation phase of nixos i.e. in
 `nixos-rebuild switch` on the target machine. If you rely on this feature for
 some secrets, you should also include solutions that allow secrets to be stored
 securely in your version control, e.g.
-[git-agecrypt](https://github.com/vlaci/git-agecrypt). These types of solutions
+[git-agecrypt]. These types of solutions
 can be used together with sops-nix.
 
 ## Templates
@@ -1150,9 +1150,9 @@ Here's how to use it:
 
 ## Related projects
 
-- [agenix](https://github.com/ryantm/agenix): Similar features as sops-nix but
+- [agenix]: Similar features as sops-nix but
   uses age.
-- [scalpel](https://github.com/polygon/scalpel): Provides a simple template
+- [scalpel]: Provides a simple template
   mechanism to inject secrets into configuration files in the nixos activation
   phase
 
@@ -1163,5 +1163,45 @@ Here's how to use it:
 We are building sops-nix very much as contributors to the community and are committed to keeping it open source.
 
 That said, many of us that are contributing to sops-nix also work for consultancies. If you want to contact one of those for paid-for support setting up sops-nix in your infrastructure you can do so here:
-* [Numtide](https://numtide.com/contact)
-* [Helsinki Systems](https://helsinki-systems.de/)
+* [Numtide]
+* [Helsinki Systems]
+
+
+
+[sops-nix logo]: https://github.com/Mic92/sops-nix/releases/download/assets/logo.gif "Logo of sops-nix"
+[sops]: https://getsops.io
+[sops usage]: https://getsops.io/docs/usage/
+[NixOps]: https://github.com/NixOS/nixops
+[nixos-rebuild]: https://wiki.nixos.org/wiki/Nixos-rebuild
+[krops]: https://github.com/krebs/krops
+[morph]: https://github.com/DBCDK/morph
+[nixus]: https://github.com/Infinisil/nixus
+[sops diffs in cleartext]: https://getsops.io/docs/usage/common-operations/#showing-diffs-in-cleartext-in-git
+[deploy section]: #deploy-example
+[GnuPG]: https://gnupg.org
+[ssh-to-pgp]: https://github.com/Mic92/ssh-to-pgp
+[age]: https://github.com/FiloSottile/age
+[ssh-to-age]: https://github.com/Mic92/ssh-to-age
+[Vimjoyer tutorial]: https://www.youtube.com/watch?v=G5f6GC7SnhU
+[@vimjoyer]: https://github.com/vimjoyer
+[home-manager section]: #use-with-home-manager
+[Finix]: https://github.com/finix-community/finix
+[nix-darwin]: https://github.com/nix-darwin/nix-darwin
+[niv]: https://github.com/nmattia/niv
+[sops using age]: https://getsops.io/docs/usage/identities/age/
+[sops selecting age or gpg]: https://getsops.io/docs/usage/identities/config-file/#using-sopsyaml-conf-to-select-kms-pgp-and-age-for-new-files
+[use gpg instead ssh section]: #use-with-gpg-instead-of-ssh-keys
+[Impermanence]: https://github.com/nix-community/impermanence
+[flakes install]: #flakes-current-recommendation
+[Split GPG]: https://www.qubes-os.org/doc/split-gqp
+[GnuPG problems]: https://latacora.micro.blog/2019/07/16/the-pgp-problem.html
+[pass]: https://www.passwordstore.org
+[harvest now decrypt later]: https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later
+[nix-community infra]: https://github.com/nix-community/infra
+[nix-community infra host build01]: https://github.com/nix-community/infra/tree/master/hosts/build01
+[samleathers sops article]: https://samleathers.com/posts/2022-02-11-my-new-network-and-sops.html
+[git-agecrypt]: https://github.com/vlaci/git-agecrypt
+[agenix]: https://github.com/ryantm/agenix
+[scalpel]: https://github.com/polygon/scalpel
+[Numtide]: https://numtide.com/contact
+[Helsinki Systems]: https://helsinki-systems.de
