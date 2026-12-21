@@ -1150,6 +1150,8 @@ Here's how to use it:
 
 ## Related projects
 
+- [nix-secrets]: Secrets management fully contained within Nix code, using
+  age.
 - [agenix]: Similar features as sops-nix but
   uses age.
 - [scalpel]: Provides a simple template
@@ -1201,6 +1203,7 @@ That said, many of us that are contributing to sops-nix also work for consultanc
 [nix-community infra host build01]: https://github.com/nix-community/infra/tree/master/hosts/build01
 [samleathers sops article]: https://samleathers.com/posts/2022-02-11-my-new-network-and-sops.html
 [git-agecrypt]: https://github.com/vlaci/git-agecrypt
+[nix-secrets]: https://github.com/unnamed-systems/nix-secrets
 [agenix]: https://github.com/ryantm/agenix
 [scalpel]: https://github.com/polygon/scalpel
 [Numtide]: https://numtide.com/contact
