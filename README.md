@@ -834,26 +834,6 @@ This example shows the `flake` approach from the recommended example [Install: F
 }
 ```
 
-This example show the `channel` approach from the example [Install: nix-channel](#nix-channel). All other methods work as well. 
-
-```nix
-{
-  # NixOS system-wide home-manager configuration
-  home-manager.sharedModules = [
-    <sops-nix/modules/home-manager/sops.nix>
-  ];
-}
-```
-
-```nix
-{
-  # Configuration via home.nix
-  imports = [
-    <sops-nix/modules/home-manager/sops.nix>
-  ];
-}
-```
-
 The actual sops configuration is in the `sops` namespace in your home.nix (or in the `home-manager.users.<name>` namespace when using home-manager system-wide):
 ```nix
 {
