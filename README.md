@@ -2,63 +2,89 @@
 
 ![sops-nix logo]
 
-Atomic, declarative, and reproducible secret provisioning for NixOS based on [sops].
+Atomic, declarative, and reproducible secret provisioning for NixOS based on
+[sops].
+
 
 ## How it works
 
-Secrets are decrypted from [`sops` files][sops usage] during
-activation time. The secrets are stored as one secret per file and access-controlled by full declarative configuration of their users, permissions, and groups.
-GPG keys or `age` keys can be used for decryption, and compatibility shims are supported to enable the use of SSH RSA or SSH Ed25519 keys.
-Sops also supports cloud key management APIs such as AWS
-KMS, GCP KMS, Azure Key Vault and Hashicorp Vault. While not
-officially supported by sops-nix yet, these can be controlled using
+Secrets are decrypted from [`sops` files][sops usage] during activation time.
+The secrets are stored as one secret per file and access-controlled by full
+declarative configuration of their users, permissions, and groups. GPG keys or
+`age` keys can be used for decryption, and compatibility shims are supported
+to enable the use of SSH RSA or SSH Ed25519 keys. Sops also supports cloud key
+management APIs such as AWS KMS, GCP KMS, Azure Key Vault and Hashicorp Vault.
+While not officially supported by sops-nix yet, these can be controlled using
 environment variables that can be passed to sops.
+
 
 ## Features
 
-- Compatible with all NixOS deployment frameworks: [NixOps], [nixos-rebuild], [krops], [morph], [nixus], etc.
-- Version-control friendly: Since all files are encrypted they can be directly committed to version control without worry. Diffs of the secrets are readable, and [can be shown in cleartext][sops diffs in cleartext].
-- CI friendly: Since sops files can be added to the Nix store without leaking secrets, a machine definition can be built as a whole from a repository, without needing to rely on external secrets or services.
+- Compatible with all NixOS deployment frameworks: [NixOps], [nixos-rebuild],
+  [krops], [morph], [nixus], etc.
+- Version-control friendly: Since all files are encrypted they can be directly
+  committed to version control. Diffs of the secrets are readable, and
+  [can be shown in cleartext][sops diffs in cleartext].
+- CI friendly: Since sops files can be added to the Nix store without leaking
+  secrets, a machine definition can be built as a whole from a repository,
+  without needing to rely on external secrets or services.
 - Home-manager friendly: Provides a home-manager module
-- Works well in teams: sops-nix comes with `nix-shell` hooks that allows multiple people to quickly import all GPG keys.
-  The cryptography used in sops is designed to be scalable: Secrets are only encrypted once with a master key
-  instead of encrypted per machine/developer key.
-- Atomic upgrades: New secrets are written to a new directory which replaces the old directory atomically.
-- Rollback support: If sops files are added to the Nix store, old secrets can be rolled back. This is optional.
-- Fast time-to-deploy: Unlike solutions implemented by NixOps, krops and morph, no extra steps are required to upload secrets.
-- A variety of storage formats: Secrets can be stored in YAML, dotenv, INI, JSON or binary.
-- Minimizes configuration errors: sops files are checked against the configuration at evaluation time.
+- Post-Quantum ready: Through Age encryption. 
+- Works well in teams: sops-nix comes with `nix-shell` hooks that allows
+  multiple people to quickly import all GPG keys. The cryptography used in
+  sops is designed to be scalable: Secrets are only encrypted once with a
+  master key instead of encrypted per machine/developer key.
+- Atomic upgrades: New secrets are written to a new directory which replaces
+  the old directory atomically.
+- Rollback support: If sops files are added to the Nix store, old secrets can
+  be rolled back. This is optional.
+- Fast time-to-deploy: Unlike solutions implemented by NixOps, krops and
+  morph, no extra steps are required to upload secrets.
+- A variety of storage formats: Secrets can be stored in YAML, dotenv, INI,
+  JSON or binary.
+- Minimizes configuration errors: sops files are checked against the
+  configuration at evaluation time.
+
 
 ## Demo
 
-There is a `configuration.nix` example in the [deployment step][deploy section] of our usage example.
+There is a `configuration.nix` example in the
+[deployment step][deploy section] of our usage example.
+
 
 ## Supported encryption methods
 
-sops-nix supports two basic ways of encryption, GPG and `age`.
+sops-nix supports two basic ways of encryption, `age` and GPG.
 
-GPG is based on [GnuPG] and encrypts against GPG public keys. Private GPG keys may
-be used to decrypt the secrets on the target machine. The tool [`ssh-to-pgp`][ssh-to-pgp] can
-be used to derive a GPG key from a SSH (host) key in RSA format.
+### Post-Quantum Cryptography
 
-The other method is `age` which is based on [`age`][age].
-The tool ([`ssh-to-age`][ssh-to-age]) can convert SSH host or user keys in Ed25519
-format to `age` keys.
+[Age][age] is an encryption tool written in Go that uses post-quantum
+cryptography by default. Legacy support for classical keys, as well as SSH
+keys (either direct or derived through the tool [`ssh-to-age`][ssh-to-age])
+still remains, but has been deprecated.
+
+### Classical Cryptography
+
+GPG is based on [GnuPG] and encrypts against GPG public keys. Private GPG keys
+may be used to decrypt the secrets on the target machine. The tool
+[`ssh-to-pgp`][ssh-to-pgp] can be used to derive a GPG key from a SSH (host)
+key in RSA format. As of December 2026, GPG keys are not post-quantum safe.
+
 
 ## Usage example
 
-If you prefer video over the textual description below, you can also checkout this [6min tutorial][Vimjoyer tutorial] by [@vimjoyer].
 
 <details>
 <summary><b>1. Install sops-nix</b></summary>
 
-Choose one of the following methods. When using it non-globally with home-manager, refer to [Use with home-manager][home-manager section].
+Choose one of the following methods. When using it non-globally with
+home-manager, refer to [Use with home-manager][home-manager section].
 
 #### Flakes (current recommendation)
 
-If you use experimental nix flakes support:
+If you use experimental Nix flakes support:
 
-``` nix
+```nix
 {
   inputs.sops-nix.url = "github:Mic92/sops-nix";
   inputs.sops-nix.inputs.nixpkgs.follows = "nixpkgs";
@@ -79,7 +105,8 @@ If you use experimental nix flakes support:
 
 ##### [Finix]
 
-Finix has its own module, because it has no systemd: secrets are installed by a system activation script instead of a systemd unit.
+Finix has its own module, because it has no systemd: secrets are installed by
+a system activation script instead of a systemd unit.
 
 ```nix
 {
@@ -87,6 +114,7 @@ Finix has its own module, because it has no systemd: secrets are installed by a 
   inputs.finix.url = "github:finix-community/finix";
   inputs.finix.inputs.nixpkgs.follows = "nixpkgs";
   inputs.sops-nix.url = "github:Mic92/sops-nix";
+  inputs.sops-nix.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { self, nixpkgs, finix, sops-nix }: {
     nixosConfigurations.yourhostname = finix.lib.finixSystem {
@@ -100,8 +128,9 @@ Finix has its own module, because it has no systemd: secrets are installed by a 
 }
 ```
 
-Then configure `sops` in `configuration.nix` as usual (see below).
-Options that rely on systemd, such as `sops.useSystemdActivation`, do not exist in this module.
+Then configure `sops` in `configuration.nix` as usual (see below). Options
+that rely on systemd, such as `sops.useSystemdActivation`, do not exist in
+this module.
 
 ##### [`nix-darwin`][nix-darwin]
 
@@ -167,66 +196,71 @@ $ niv add Mic92/sops-nix
 
 This key will be used for you to edit secrets.
 
-You can generate yourself a key:
+#### Age key
+
+Age generates PQ keys by default since v1.4.0. PQ keys were introduced in
+v1.3.0 and required an extra flag. Since v1.4.0 classical keys are deprecated
+and might be removed in a future Age version. 
 
 ```console
-# for age..
-$ mkdir -p ~/.config/sops/age
-$ age-keygen -o ~/.config/sops/age/keys.txt
-# or to convert an ssh ed25519 key to an age key
-$ mkdir -p ~/.config/sops/age
-$ nix-shell -p ssh-to-age --run "ssh-to-age -private-key -i ~/.ssh/id_ed25519 > ~/.config/sops/age/keys.txt"
+# Checking current Age version
+$ age-keygen --version
+
+# Age >= 1.4.0
+# PQ key
+$ age-keygen -o sops_age_key
+# Clasical key
+$ age-keygen -pq=false -o sops_age_key
+
+# Age >= v1.3.0
+# PQ key
+$ age-keygen -pq -o sops_age_key
+# Classical key
+$ age-keygen -o sops_age_key
+```
+
+In Linux, Sops will automatically load an Age key stored in
+`$XDG_CONFIG_HOME/sops/age/keys.txt` or `$HOME/.config/sops/age/keys.txt`.  
+In MacOS, Sops will automatically load an Age key stored in
+`$XDG_CONFIG_HOME/sops/age/keys.txt` or
+`$HOME/Library/Application Support/sops/age/keys.txt`.
+
+Sops also allows loading an Age key from arbitrary paths through the
+`SOPS_AGE_KEY_FILE` and `SOPS_AGE_KEY_CMD` environment variables.
+Check [the documentation][sops using age] for full information.
+
+<details>
+<summary> How to find the public key of an `age` key </summary>
+
+If you generated an `age` key, the `age` public key can be found via
+`age-keygen -y $PATH_TO_KEY`:
+
+```console
+$ age-keygen -y sops_age_key
+age12zlz6lvcdk6eqaewfylg35w0syh58sm7gh53q5vvn7hd7c6nngyseftjxl
+```
+</details>
+
+---
+
+> [!WARNING]
+> The following encryption methods **are not post-quantum safe**, but are
+> listed nonetheless for legacy users.
+
+#### GPG key
+
+```console
 # for GPG >= version 2.1.17
 $ gpg --full-generate-key
 # for GPG < 2.1.17
 $ gpg --default-new-key-algo rsa4096 --gen-key
 ```
 
-Or you can use the `ssh-to-pgp` tool to get a GPG key from an SSH key: 
-```console
-$ nix-shell -p gnupg -p ssh-to-pgp --run "ssh-to-pgp -private-key -i $HOME/.ssh/id_rsa | gpg --import --quiet"
-2504791468b153b8a3963cc97ba53d1919c5dfd4
-# This exports the public key
-$ nix-shell -p ssh-to-pgp --run "ssh-to-pgp -i $HOME/.ssh/id_rsa -o $USER.asc"
-2504791468b153b8a3963cc97ba53d1919c5dfd4
-```
-(Note that `ssh-to-pgp` only supports RSA keys; to use Ed25519 keys, use `age`.)  
-If you get the following,
-```console
-ssh-to-pgp: failed to parse private ssh key: ssh: this private key is passphrase protected
-```
-then your SSH key is encrypted with your password and you will need to create an unencrypted copy temporarily.
-```console
-$ cp $HOME/.ssh/id_rsa /tmp/id_rsa
-$ ssh-keygen -p -N "" -f /tmp/id_rsa
-$ nix-shell -p gnupg -p ssh-to-pgp --run "ssh-to-pgp -private-key -i /tmp/id_rsa | gpg --import --quiet"
-$ rm /tmp/id_rsa
-```
-
-When using `nix-darwin` save the `age` key to `$HOME/Library/Application Support/sops/age/keys.txt` or set a [custom][sops using age] configuration directory.
-
 <details>
-<summary> How to find the public key of an `age` key </summary>
-
-If you generated an `age` key, the `age` public key can be found via `age-keygen -y $PATH_TO_KEY`:
-```console
-$ age-keygen -y ~/.config/sops/age/keys.txt
-age12zlz6lvcdk6eqaewfylg35w0syh58sm7gh53q5vvn7hd7c6nngyseftjxl
-```
-
-Otherwise, you can convert an existing SSH key into an `age` public key:
-```console
-$ nix-shell -p ssh-to-age --run "ssh-to-age < ~/.ssh/id_ed25519.pub"
-# or
-$ nix-shell -p ssh-to-age --run "ssh-add -L | ssh-to-age"
-```
-
-</details>
-
-<details>
-<summary> How to find the GPG fingerprint of a key </summary>
+<summary>How to find the GPG fingerprint of a key</summary>
 
 Invoke this command and look for your key:
+
 ```console
 $ gpg --list-secret-keys
 /tmp/tmp.JA07D1aVRD/pubring.kbx
@@ -239,31 +273,120 @@ uid           [ unknown] root <root@localhost>
 The fingerprint here is `9F89C5F69A10281A835014B09C3DC61F752087EF`.
 </details>
 
-Your `age` public key or GPG fingerprint can be written to your [`.sops.yaml`][sops selecting age or gpg] in the root of your configuration directory or repository:
+#### SSH key
+
+This key must not be passphrase-protected.
+
+```console
+# RSA 4096
+$ ssh-keygen -t rsa -b 4096 -f sops_ssh_key
+
+# Ed25519
+$ ssh-keygen -t ed25519 -f sops_ssh_key
+```
+
+> [!WARNING]
+> [A NSA advisory from December 2026][NSA advisory PQC] recommends stopping
+> using 256-bit elliptic curve cryptography such as Ed25519.
+
+#### Classical Age key derived from an Ed25519 SSH key
+
+Through the [`ssh-to-age`][ssh-to-age] tool:
+
+```console
+$ mkdir -p ~/.config/sops/age
+$ nix-shell -p ssh-to-age --run "ssh-to-age -private-key -i ~/.ssh/id_ed25519 > ~/.config/sops/age/keys.txt"
+```
+
+#### GPG key derived from an RSA SSH key
+
+Through the [`ssh-to-pgp`][ssh-to-pgp] tool (only supported for RSA keys):
+
+```console
+$ nix-shell -p gnupg -p ssh-to-pgp --run "ssh-to-pgp -private-key -i $HOME/.ssh/id_rsa | gpg --import --quiet"
+2504791468b153b8a3963cc97ba53d1919c5dfd4
+# This exports the public key
+$ nix-shell -p ssh-to-pgp --run "ssh-to-pgp -i $HOME/.ssh/id_rsa -o $USER.asc"
+2504791468b153b8a3963cc97ba53d1919c5dfd4
+```
+
+If you get the following error,
+```console
+ssh-to-pgp: failed to parse private ssh key: ssh: this private key is passphrase protected
+```
+then the SSH key is passphrase-protected and you will need to create
+an unencrypted copy temporarily:
+```console
+$ cp $HOME/.ssh/id_rsa /tmp/id_rsa
+$ ssh-keygen -p -N "" -f /tmp/id_rsa
+$ nix-shell -p gnupg -p ssh-to-pgp --run "ssh-to-pgp -private-key -i /tmp/id_rsa | gpg --import --quiet"
+$ rm /tmp/id_rsa
+```
+
+</details>
+
+<details>
+<summary><b>3. Create the sops file</b></summary>
+
+Your Age public key, GPG fingerprint, or SSH public key can be written in the
+[`.sops.yaml`][sops selecting age or gpg] in the root of your configuration
+directory or repository.
+
+A `.sops.yaml` file is composed of recipients—the keys that can encrypt and
+decrypt secrets, and creation rules—a list of files that contain secret values
+and the recipients allowed to interact with those files.
+
 ```yaml
 # This example uses YAML anchors which allows reuse of multiple keys 
 # without having to repeat yourself.
 # Also see https://github.com/Mic92/dotfiles/blob/d6114726d859df36ccaa32891c4963ae5717ef7f/nixos/.sops.yaml
 # for a more complex example.
 keys:
-  - &admin_alice 2504791468b153b8a3963cc97ba53d1919c5dfd4
-  - &admin_bob age12zlz6lvcdk6eqaewfylg35w0syh58sm7gh53q5vvn7hd7c6nngyseftjxl
+  # Age Classical key
+  - &admin_alice age12zlz6lvcdk6eqaewfylg35w0syh58sm7gh53q5vvn7hd7c6nngyseftjxl
+  # Age PQ key
+  - &admin_bob age1pq14hf28rc82j6yt0jy5v2r8w3nr7nvwuec9p35htrrdsx6mjnu782p4342tcdlev2ds3v2jpmvcgqhujy4ryyy88qjtq6d6gyga0mta7fxwvvwkhxqgx2fxwrg7zf5ucw5esg9wc2usa7ajfgrexpcpla3tfp008cs6xlj7pdfvfxy5s4ss7l0hxxy0pfc2w7dgvntuvyhxr5cvt2uus0tf34furvecaup5cpmepe8y6pvy6vxjerkmm7qe8akf8re6c28lxp6fj68chxvg83lsvj5ud8zt7cf4g3etznv5awjhqrh5dck5wkfhg5hjsyf9cnajxx3lvjq35ghhlqrjtzt3hxgyum4vaxprp9nvyqjaz4q2wshddfjq6ant7kxjhr6p5ehfufe099retxh7v5vnlfee8s2tguwymc8qpsx3qp86yvx84t9tm0423e0fzvyq7p03gu6ff855hvh2xrv5gxr4p6a79r6t75sphd4sux0kkdz53tu2janl97q9q833zpxhsc339nrh4tpqpde5su3e89acz32rg5gxa39hms3g4tmr9gujdycwdj6ys3sewrxpm4r8s6tgu44kp7r78pg9lhugv59gap73flhzd22c4y22an59s8z4vkxqvk0cf4z0va3s0mthljwqryl8z5tmectjlumwxy2s5pgvrtdzfermym3hczejkrcvp8mxfupq5d8k924gqmh2cv94yherneaq3epu5qa3ujfnrtp25w038d3cfjy4dma584fuht926w609h2gswahfe7qlv3etaggwwzfs56z2pt2uzkvkcx9j9jn9jfvtsx8x3fsqaujrgvjlpzqz3jxumc7gwjscrt894523ezsjnshzhwx8zqeupcntjp525yv3qnka2yepulscnkcfs9v0mf2hn9whr3eydfv9xxpedcaecz6rdh3069eyumc4un5r6ezx42ttnceg4ywv3ytqcqx0a4v9ns8ehlfd2g3d2x4qkr8kcny2mrv85xn0detyd9v73pk9d4hcsx559tvenkkuzs8sm6f8d95kqu0qvl2qa433wafcph8trxn06h3nmlkfpxpvtu7xrd30nv7v8n3dfkgc9v8d8s0qya0wefgxerhdq8hqx948935g4c63wp3jj4pgfexxa6zr9ftauy8jtga2rxfpe4j6fv2m8hdvp8l7qrlruxs8p5zpjdnv5nxpjl2dqgycmyf496rnvfvf3pfw5m69492dyh93ft002lez49rpacqsjf8j03y2ddkgu9qpkkcc3fw85fdp6v87w75cwzvqqncspzal79xw2gzgssk6lzgw7y57qg9efg0p03edq6sd9fzmxdgwz9w9zzlws34kdhsk4dxvhsyxar8wcst5hg2hhacj24mze2pxjkj9z4mpwmyyjlrgsr8w2n36aqm8q2nkmufeef2uw4hxxdrse2prwy2chcfkkfwnykjfm5aadp0gdkmfhukm06zvj07v32agz7ud5zqppnykg9g2hdadkrmd6z6ymyey9cvlfcdds2uhps32550le822xrngqk3sawcyfa3gmnuj6nk04pvc65trguyvfmpp4lu9qk5v9pkkukvnkxlfnyepvvrfshcqgg5wnyhyweg2qnjg3xskm3p8sxtza08vd6edz5xenh5wmr56yt4rpdyamdw5a792gdnrm5wtxepmnajw93xzp7vkkxa2wvqz56wa60d33u2vhhqc9pdkj27fxgs7c99fgh4z8sdffgkdxfn4h9zppv4jn8dxs5es658q72pjlt0rh8kxf4yp09yjr6c0sgc45nr06lz36fjf0a4gtu8x8ftelf52duld93yd3e6ct89yeg2sq0zzaa32nwlk0qx8jk092nvj5347639z8p7wcxaj54enk9ggw73kcmkz7j4et2y7lzxsfwqqfm
+  # GPG key
+  - &host_john 2504791468b153b8a3963cc97ba53d1919c5dfd4
+  # SSH RSA key
+  - &host_jane ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDyQXr0KS5DKl/t9FTHPLSbb8JBZZbVdsX78VGFB0j76Dp74QNaE39tXCtDcgC2kxTuq1X8E1ILJCJ5mtpaWxRhQP8NBESBjhEwJ2wHoKFNQXo3NF8ju197PT8CVasnmvU27OuY5FPwrwjx5mT4kq4wObZ7OeEriIplNTBWHyBAmvJ8aWuxFc/FBS0bfqFEn70EYswCzyiNBZ8o+Y96uMcssVOOR1mCgOEJsVNroqoDGlgLrDeY6uvYstWPgjtYHrn8YTQc6ViMXuS/yVH3oujvmXbLeMDgIR67GBtvzIlNR3Base8S5K060orYVJPqPD+JegHZZKg0bmBKSXiY/OQKgwdY/p2AoXtefgA0Al7sjA88o5XiLYO0tStthIUf0JJiAEbWKSZWgwwSQaJUGBUoucsCrEqjGBkqi2SKtJ6GgHCSpdVCLw9ofrJK4D3is4oFIAsUoQMygEQ07jUO4la3DFS6PDgU4uUlqb/27LB2PNRYsN1EpMh8YLgKXXypEYyUawJDjfgC3k/3hiXSJFnJyxfAP+UNEdqrHj93Ju90xxu3vrDL5Qs0jljvur1PEUYr1HgKrz0J9XaCCsKc4T/jwDLYmFCMFAVxsPYOIIfsizfXzLrcdOLBx/xgx0fENdt2EJsDnj8WT0K9FfrOOjC78bYACF+Xc7pGu3ylSO4REw==
+
 creation_rules:
-  - path_regex: secrets/[^/]+\.(yaml|json|env|ini)$
+  - path_regex: secrets/common/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-      - *admin_alice
+        - *host_john
       age:
-      - *admin_bob
+        - *admin_alice
+        - *admin_bob
+        - *host_jane
+  
+  - path_regex: secrets/host_john/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+      - pgp:
+          - *host_john
+        age:
+          - *admin_alice
+          - *admin_bob
+  
+  - path_regex: secrets/host_jane/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+      - age:
+        - *admin_alice
+        - *admin_bob
+        - *host_jane
 ```
 
-**Note:**
-Be sure to not include a `-` before subsequent key types under `key_groups`
-(i.e. `age` in the above example should not have a `-` in front).
-This will otherwise cause sops to require multiple keys (shamir secret sharing)
-to decrypt a secret, which breaks normal sops-nix usage.
+> [!IMPORTANT]
+> Be sure to not include a `-` before subsequent key types under `key_groups`
+> (i.e. `age` in the above example should not have a `-` in front). This will
+> cause sops to require multiple keys
+> ([Shamir's secret sharing][sops key_groups]) to decrypt a secret, which
+> breaks normal sops-nix usage.
+
 
 </details>
+
 
 <details>
 <summary><b>3. Get a public key for your target machine</b></summary>
@@ -492,6 +615,41 @@ lrwxrwxrwx 16 root 12 Jul  6:23  /run/secrets -> /run/secrets.d/1
 ```
 
 </details>
+
+
+If you prefer video over the textual description above, you can also checkout
+this [6min tutorial][Vimjoyer tutorial] by [@vimjoyer]. Do note that videos
+are hard to keep up-to-date and it might not represent best practice at the
+time of reading. Always check the written documentation.
+
+
+## Best security practices
+
+### Key per machine
+
+Similarly to OpenSSH host keys, each machine should get its own Age, SSH, or
+GPG key. This will allow you to implement the next best security practice, and
+makes it easier to revoke and regenerate secrets in cases where a given
+machine ends up compromised.
+
+### Principle of least privilege
+
+Each creation rule should have the minimum amount of recipients necessary.
+If a secret is only used by `host_john`, then `host_jane` should not be set as
+a recipient. Any recipient set on the creation rule can decrypt all the
+secrets on the file, so in a case where `host_jane` is set as recipient of
+`host_john`'s files, a compromise of `host_jane` would also expose all the
+secrets from `host_john`.
+
+### Admin keys
+
+Admin keys are keys set as recipients for all creation rules. This allows to
+comfortably manage secrets for all hosts at once. However, because they are
+set as recipients to all creation rules, these keys **must not** be deployed
+to any machine, and instead they should live in your password manager
+(and preferably never existing in disk). An attacker with an admin key would
+be able to decrypt all secrets.
+
 
 ## Set secret permission/owner and allow services to access it
 
@@ -1190,8 +1348,10 @@ That said, many of us that are contributing to sops-nix also work for consultanc
 [Finix]: https://github.com/finix-community/finix
 [nix-darwin]: https://github.com/nix-darwin/nix-darwin
 [niv]: https://github.com/nmattia/niv
+[NSA advisory PQC]: https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/
 [sops using age]: https://getsops.io/docs/usage/identities/age/
 [sops selecting age or gpg]: https://getsops.io/docs/usage/identities/config-file/#using-sopsyaml-conf-to-select-kms-pgp-and-age-for-new-files
+[sops key_groups]: https://getsops.io/docs/usage/identities/key-groups/
 [use gpg instead ssh section]: #use-with-gpg-instead-of-ssh-keys
 [Impermanence]: https://github.com/nix-community/impermanence
 [flakes install]: #flakes-current-recommendation
