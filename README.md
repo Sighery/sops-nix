@@ -219,18 +219,8 @@ $ age-keygen -pq -o sops_age_key
 $ age-keygen -o sops_age_key
 ```
 
-In Linux, Sops will automatically load an Age key stored in
-`$XDG_CONFIG_HOME/sops/age/keys.txt` or `$HOME/.config/sops/age/keys.txt`.  
-In MacOS, Sops will automatically load an Age key stored in
-`$XDG_CONFIG_HOME/sops/age/keys.txt` or
-`$HOME/Library/Application Support/sops/age/keys.txt`.
-
-Sops also allows loading an Age key from arbitrary paths through the
-`SOPS_AGE_KEY_FILE` and `SOPS_AGE_KEY_CMD` environment variables.
-Check [the documentation][sops using age] for full information.
-
 <details>
-<summary> How to find the public key of an `age` key </summary>
+<summary>How to find the public key of an `age` key</summary>
 
 If you generated an `age` key, the `age` public key can be found via
 `age-keygen -y $PATH_TO_KEY`:
@@ -337,10 +327,6 @@ decrypt secrets, and creation rules—a list of files that contain secret values
 and the recipients allowed to interact with those files.
 
 ```yaml
-# This example uses YAML anchors which allows reuse of multiple keys 
-# without having to repeat yourself.
-# Also see https://github.com/Mic92/dotfiles/blob/d6114726d859df36ccaa32891c4963ae5717ef7f/nixos/.sops.yaml
-# for a more complex example.
 keys:
   # Age Classical key
   - &admin_alice age12zlz6lvcdk6eqaewfylg35w0syh58sm7gh53q5vvn7hd7c6nngyseftjxl
@@ -384,9 +370,258 @@ creation_rules:
 > ([Shamir's secret sharing][sops key_groups]) to decrypt a secret, which
 > breaks normal sops-nix usage.
 
+</details>
+
+<details>
+<summary><b>4.1. Adding SSH recipients</b></summary>
+
+#### SSH recipients
+
+When using SSH keys, the easiest way to add new machines is by using SSH host
+keys (this requires OpenSSH to be enabled).
+
+You can use `ssh-keyscan` to get the host keys of any host with SSH enabled:
+
+```console
+$ ssh-keyscan github.com
+# github.com:22 SSH-2.0-f2a366d0
+# github.com:22 SSH-2.0-f2a366d0
+github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
+# github.com:22 SSH-2.0-f2a366d0
+github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+# github.com:22 SSH-2.0-f2a366d0
+github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+# github.com:22 SSH-2.0-f2a366d0
+# github.com:22 SSH-2.0-f2a366d0
+```
+
+Simply declare the `ssh-rsa` or `ssh-ed25519` keys in your sops config and use
+them as a recipient (leave out the host prefix, in this case `github.com`).
+
+#### SSH-derived Age key recipients
+
+The [`ssh-to-age`][ssh-to-age] tool can be coupled with `ssh-keyscan` to print
+the derived Age key:
+
+```console
+$ nix-shell -p ssh-to-age --run 'ssh-keyscan github.com | ssh-to-age'
+age1z9rt0gyy0ptndrgz2jtt66rqqd7y3tp7evcvygzuf9ur4dtuddkqz08jwt
+$ nix-shell -p ssh-to-age --run 'cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age'
+age1z9rt0gyy0ptndrgz2jtt66rqqd7y3tp7evcvygzuf9ur4dtuddkqz08jwt
+```
+
+#### SSH-derived GPG key recipients
+
+For GPG, since Sops doesn't natively support SSH keys, the tool
+[`ssh-to-pgp`][ssh-to-pgp] offers a way to derive GPG keys from SSH keys:
+
+```console
+$ ssh root@server01 "cat /etc/ssh/ssh_host_rsa_key" | nix-shell -p ssh-to-pgp --run "ssh-to-pgp -o server01.asc"
+# or with sudo
+$ ssh youruser@server01 "sudo cat /etc/ssh/ssh_host_rsa_key" | nix-shell -p ssh-to-pgp --run "ssh-to-pgp -o server01.asc"
+0fd60c8c3b664aceb1796ce02b318df330331003
+# or just read them locally/over ssh
+$ nix-shell -p ssh-to-pgp --run "ssh-to-pgp -i /etc/ssh/ssh_host_rsa_key -o server01.asc"
+0fd60c8c3b664aceb1796ce02b318df330331003
+```
+
+---
+
+The output of these commands is the identifier for the server's key, which can
+be added to your `.sops.yaml`:
+
+```yaml
+keys:
+  - &admin_alice 2504791468b153b8a3963cc97ba53d1919c5dfd4
+  - &admin_bob age12zlz6lvcdk6eqaewfylg35w0syh58sm7gh53q5vvn7hd7c6nngyseftjxl
+  - &server_azmidi 0fd60c8c3b664aceb1796ce02b318df330331003
+  - &server_nosaxa age1z9rt0gyy0ptndrgz2jtt66rqqd7y3tp7evcvygzuf9ur4dtuddkqz08jwt
+creation_rules:
+  - path_regex: secrets/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+    - pgp:
+        - *admin_alice
+        - *server_azmidi
+      age:
+        - *admin_bob
+        - *server_nosaxa
+  - path_regex: secrets/azmidi/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+    - pgp:
+        - *admin_alice
+        - *server_azmidi
+      age:
+        - *admin_bob
+```
+
+If you prefer having a separate GPG key, see [Use with GPG instead of SSH keys][use gpg instead ssh section].
 
 </details>
 
+<details>
+<summary><b>4.2. Adding GPG recipients</b></summary>
+
+When using GnuPG you also need to import your personal GPG key (and your
+colleagues') and your servers into your GPG key chain.
+
+Sops-nix can automate the import of GPG keys with a hook for nix-shell,
+allowing public keys to be shared via version control (i.e. git).
+
+```nix
+# shell.nix
+with import <nixpkgs> {};
+let
+  sops-nix = builtins.fetchTarball {
+    url = "https://github.com/Mic92/sops-nix/archive/master.tar.gz";
+  };
+in
+mkShell {
+  # imports all files ending in .asc/.gpg
+  sopsPGPKeyDirs = [ 
+    "${toString ./.}/keys/hosts"
+    "${toString ./.}/keys/users"
+  ];
+  # Also single files can be imported.
+  #sopsPGPKeys = [ 
+  #  "${toString ./.}/keys/users/mic92.asc"
+  #  "${toString ./.}/keys/hosts/server01.asc"
+  #];
+  
+  # This hook can also import gpg keys into its own seperate
+  # gpg keyring instead of using the default one. This allows
+  # to isolate otherwise unrelated server keys from the user gpg keychain.
+  # By uncommenting the following lines, it will set GNUPGHOME
+  # to .git/gnupg. 
+  # Storing it inside .git prevents accedentially commiting private keys.
+  # After setting this option you will also need to import your own
+  # private key into keyring, i.e. using a a command like this 
+  # (replacing 0000000000000000000000000000000000000000 with your fingerprint)
+  # $ (unset GNUPGHOME; gpg --armor --export-secret-key 0000000000000000000000000000000000000000) | gpg --import
+  #sopsCreateGPGHome = true;
+  # To use a different directory for gpg dirs set sopsGPGHome
+  #sopsGPGHome = "${toString ./.}/../gnupg";
+  
+  nativeBuildInputs = [
+    (pkgs.callPackage sops-nix {}).sops-import-keys-hook
+  ];
+}
+```
+
+A valid directory structure for this might look like:
+
+```console
+$ tree .
+.
+├── keys
+│   ├── hosts
+│   │   └── server01.asc
+│   └── users
+│       └── mic92.asc
+```
+</details>
+
+<details>
+<summary><b>5. Editing a secrets file</b></summary>
+
+After configuring `.sops.yaml`, you can open a new secrets file with Sops.
+When using GnuPG, Sops will automatically query your keyring. Using Age
+requires some extra work.
+
+In Linux, Sops will automatically load an Age key stored in
+`$XDG_CONFIG_HOME/sops/age/keys.txt` or `$HOME/.config/sops/age/keys.txt`.  
+In MacOS, Sops will automatically load an Age key stored in
+`$XDG_CONFIG_HOME/sops/age/keys.txt` or
+`$HOME/Library/Application Support/sops/age/keys.txt`.
+
+Sops also allows loading an Age key from arbitrary paths through the
+`SOPS_AGE_KEY_FILE` and `SOPS_AGE_KEY_CMD` environment variables.
+Check [the documentation][sops using age] for full information.
+
+```console
+# Using GPG or Age key at the default location
+$ nix-shell -p sops --run "sops secrets/example.yaml"
+
+# Using Age key at a non-standard location
+$ SOPS_AGE_KEY_FILE=/custom/path/age.key nix-shell -p sops --run "sops secrets/example.yaml"
+
+# Using SSH key through Age
+$ SOPS_AGE_SSH_PRIVATE_KEY_FILE=/etc/ssh/ssh_host_ed25519_key nix-shell -p sops --run "sops secrets/example.yaml"
+```
+
+This will start your configured editor located at the `$EDITOR` environment
+variable. An example secrets file might be:
+
+```yaml
+# Keys must always have a string value
+example-key: example-value
+# Nested keys results in the creation of directories during decryption.
+# These directories will be owned by root:keys and have permissions 0751.
+myservice:
+  my_subdir:
+    my_secret: password1
+```
+
+> [!NOTE]
+> All keys must be strings. If you are using a file format that does implicit
+> type conversions like YAML, ensure all keys get parsed as string.
+
+> [!NOTE]
+> When writing new secrets files, Sops will offer an example configuration,
+> you must change the default configuration (by adding at least one new key),
+> or Sops will not write anything.
+
+> [!NOTE]
+> Sops will not create subdirectories, so create any subdirectories needed
+> through `mkdir -p secrets/host_a/` before trying to create a secrets file
+> at a subdirectory path.
+
+An example result when saving this file could be:
+
+```
+example-key: ENC[AES256_GCM,data:AB8XMyid4P7mXdjj+A==,iv:RRsZC+V+3w22pOi/2TCjBYn/0OYsNGCu5CT1ZBSKGi0=,tag:zT5mlujrSuA6KKxLKL8CMQ==,type:str]
+#ENC[AES256_GCM,data:59QWbzCQCP7kLdhyjFOZe503MgegN0kv505PBNHwjp6aYztDHwx2N9+A1Bz6G/vWYo+4LpBo8/s=,iv:89q3ZXgM1wBUg5G29ROor3VXrO3QFGCvfwDoA3+G14M=,tag:hOSnEZ6DKycnF37LCXOjzg==,type:comment]
+#ENC[AES256_GCM,data:kUuJCkDE9JT9C+kdNe0CSB3c+gmgE4We1OoX4C1dWeoZCw/o9/09CzjRi9eOBUEL0P1lrt+g6V2uXFVq4n+M8UPGUAbRUr3A,iv:nXJS8wqi+ephoLynm9Nxbqan0V5dBstctqP0WxniSOw=,tag:ALx396Z/IPCwnlqH//Hj3g==,type:comment]
+myservice:
+    my_subdir:
+        my_secret: ENC[AES256_GCM,data:hcRk5ERw60G5,iv:3Ur6iH1Yu0eu2otcEv+hGRF5kTaH6HSlrofJ5JXvewA=,tag:hpECXFnMhGNnAxxzuGW5jg==,type:str]
+sops:
+    kms: []
+    gcp_kms: []
+    azure_kv: []
+    hc_vault: []
+    age:
+        - recipient: age12zlz6lvcdk6eqaewfylg35w0syh58sm7gh53q5vvn7hd7c6nngyseftjxl
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB1dFYvSTRHa3IwTVpuZjEz
+            SDZZQnc5a0dGVGEzNXZmNEY5NlZDbVgyNVU0Clo3ZC9MRGp4SHhLUTVCeWlOUUxS
+            MEtPdW4rUHhjdFB6bFhyUXRQTkRpWjAKLS0tIDVTbWU2V3dJNUZrK1A5U0c5bkc0
+            S3VINUJYc3VKcjBZbHVqcGJBSlVPZWcKqPXE01ienWDbTwxo+z4dNAizR3t6uTS+
+            KbmSOK1v61Ri0bsM5HItiMP+fE3VCyhqMBmPdcrR92+3oBmiSFnXPA==
+            -----END AGE ENCRYPTED FILE-----
+        - recipient: age18jtffqax5v0t6ehh4ypaefl4mfhcrhn6ek3p80mhfp9psx6pd35qew2ww3
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBzT3FxcDEzaFRQOVFpNkg2
+            Skw4WEIxZzNTWkNBaDRhcUN2ejY4QTAwTERvCkx2clIzT2wyaFJZcjl0RkFXL2p6
+            enhqVEZ3ZkNKUU5jTlUxRC9Lb090TzAKLS0tIDBEaG00RFJDZ3ZVVjBGUWJkRHdQ
+            YkpudG43eURPVWJUejd3Znk5Z29lWlkK0cIngn2qdmiOE5rHOHxTRcjfZYuY3Ej7
+            Yy7nYxMwTdYsm/V6Lp2xm8hvSzBEIFL+JXnSTSwSHnCIfgle5BRbug==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2021-11-20T16:21:10Z"
+    mac: ENC[AES256_GCM,data:5ieT/yv1GZfZFr+OAZ/DBF+6DJHijRXpjNI2kfBun3KxDkyjiu/OFmAbsoVFY/y6YCT3ofl4Vwa56Veo3iYj4njgxyLpLuD1B6zkMaNXaPywbAhuMho7bDGEJZHrlYOUNLdBqW2ytTuFA095IncXE8CFGr38A2hfjcputdHk4R4=,iv:UcBXWtaquflQFNDphZUqahADkeege5OjUY38pLIcFkU=,tag:yy+HSMm+xtX+vHO78nej5w==,type:str]
+    pgp: []
+    unencrypted_suffix: _unencrypted
+    version: 3.7.1
+```
+
+If you add a new host to your `.sops.yaml` file, you will need to update the
+keys for all secrets that are used by the new host. This can be done like so:
+
+```console
+$ nix-shell -p sops --run "sops updatekeys secrets/example.yaml"
+```
+</details>
 
 <details>
 <summary><b>3. Get a public key for your target machine</b></summary>
